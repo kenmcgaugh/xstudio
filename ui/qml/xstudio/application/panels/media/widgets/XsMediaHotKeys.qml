@@ -129,6 +129,19 @@ XsHotkeyArea {
     }
 
     XsHotkey {
+        id: cut_media_hotkey
+        name: "Cut Selected Shotsubs"
+        sequence: "Ctrl+X"
+        description: "Cut Selected Shotsubs"
+        context: hotkey_area.context
+        componentName: "Media List"
+        onActivated: {
+            media_list_functions.copyMediaNamesToClipboard()
+            media_list_functions.deleteSelected(true)
+        }
+    }
+
+    XsHotkey {
         id: reveal_media_on_disk_hotkey
         name: "Reveal Media On Disk"
         description: "Reveal Media On Disk"
@@ -294,25 +307,6 @@ XsHotkeyArea {
         componentName: "Media List"
         onActivated: media_list_functions.deleteOffline()
     }
-
-    XsHotkey {
-        sequence: "Shift+Up"
-        name: "Add to selected media (upwards)"
-        description: "Adds the media item immediately above the first selected media item."
-        context: hotkey_area.context
-        onActivated: media_list_functions.selectUp()
-        componentName: "Media List"
-    }
-
-    XsHotkey {
-        sequence: "Shift+Down"
-        name: "Add to selected media (downwards)"
-        description: "Adds the media item immediately below the last selected media item."
-        context: hotkey_area.context
-        onActivated: media_list_functions.selectDown()
-        componentName: "Media List"
-    }
-
 
     XsHotkey {
         id: reload_selected_media_hotkey

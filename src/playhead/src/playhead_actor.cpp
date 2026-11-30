@@ -3682,12 +3682,15 @@ void PlayheadActor::step_to_next_media(const bool forwards) {
 
     } else {
 
+        auto changed = false;
+
         if (sub_playheads_.size() <= 1) {
 
             auto playlist_selection = caf::actor_cast<caf::actor>(playlist_selection_addr_);
             if (playlist_selection) {
                 anon_mail(playhead::select_next_media_atom_v, forwards ? 1 : -1)
                     .send(playlist_selection);
+                changed = true;
             }
 
         } else {
@@ -3704,10 +3707,25 @@ void PlayheadActor::step_to_next_media(const bool forwards) {
                     } else {
                         switch_key_playhead(i - 1);
                     }
+                    changed = true;
                     break;
                 }
             }
         }
+
+        if (changed) {
+            // Make sure the inspected container is the same as the viewed container
+            // to avoid confusion over where this action is taking place.
+            caf::scoped_actor sys{self()->home_system()};
+            const auto &glob_reg = self()->home_system().registry().template
+                get<caf::actor>(global_registry);
+            auto session = request_receive<caf::actor>(
+                *sys, glob_reg, session::session_atom_v);
+            auto viewed_container = request_receive<UuidActor>(
+                *sys, session, session::viewport_active_media_container_atom_v);
+            anon_mail(session::active_media_container_atom_v, viewed_container).send(session);
+        }
+
     }
 }
 

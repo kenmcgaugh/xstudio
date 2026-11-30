@@ -98,11 +98,22 @@ ApplicationWindow {
         }
     }
 
+    XsPreference {
+        id: __present_fullscreen
+        path: "/ui/qml/present_fullscreen"
+    }
+    property alias present_fullscreen: __present_fullscreen.value
+    property bool current_fullscreen: visibility === Window.FullScreen
+
     function togglePresentationMode() {
         if (layoutName == "Present") {
             setLayoutName(lastNonPresentLayout)
+            if (present_fullscreen && !current_fullscreen)
+                setFullscreen(false)
         } else {
             setLayoutName("Present")
+            if (present_fullscreen)
+                setFullscreen(true)
         }
     }
 
@@ -195,22 +206,32 @@ ApplicationWindow {
         ui_layouts_model.set(ui_layouts_model.root_index, height, "height")
     }
 
-    property var preFullScreenVis: [x, y, width, height]
-    property var qmlWindowRef: Window  // so javascript can reference Window enums.
+    property var preFullScreenVis: visibility
+    property rect preFullScreenGeo: Qt.rect(x, y, width, height)
 
-    property bool fullscreen: false
-
-    onFullscreenChanged : {
-        if (fullscreen && visibility !== Window.FullScreen) {
-            preFullScreenVis = [x, y, width, height]
-            showFullScreen();
-        } else if (!fullscreen) {
-            visibility = qmlWindowRef.Windowed
-            x = preFullScreenVis[0]
-            y = preFullScreenVis[1]
-            width = preFullScreenVis[2]
-            height = preFullScreenVis[3]
+    function setFullscreen(fullscreen) {
+        if (fullscreen == (visibility === Window.FullScreen))
+            return;
+        if (fullscreen) {
+            preFullScreenGeo.x = x
+            preFullScreenGeo.y = y
+            preFullScreenGeo.width = width
+            preFullScreenGeo.height = height
+            preFullScreenVis = visibility
+            visibility = Window.FullScreen
+        } else {
+            visibility = preFullScreenVis
+            x = preFullScreenGeo.x
+            y = preFullScreenGeo.y
+            width = preFullScreenGeo.width
+            height = preFullScreenGeo.height
         }
+    }
+
+    function toggleFullscreen() {
+        const fullscreen = visibility !== Window.FullScreen;
+        setFullscreen(fullscreen)
+        current_fullscreen = fullscreen
     }
 
     /*****************************************************************
@@ -247,7 +268,7 @@ ApplicationWindow {
         description: "Makes the window go fullscreen"
         context: "any"
         onActivated: {
-            appWindow.fullscreen = !appWindow.fullscreen
+            toggleFullscreen()
         }
     }
 
@@ -284,7 +305,7 @@ ApplicationWindow {
     //   - making the viewed container the inspected container
     //   - resetting the compare mode to the default for viewed container type
     //   - soloing the selection to just the single hero selected media item
-    //   - leaving pinned-source mode if active
+    //   - re-activating pinned-source mode if in a timeline
     XsHotkey {
         id: escape_hotkey
         sequence: "Escape"
@@ -297,13 +318,12 @@ ApplicationWindow {
 
             if (appWindow.layoutName == "Present")
                 appWindow.togglePresentationMode()
-            else if (fullscreen)
-                fullscreen = false
+            //else if (fullscreen)
+            //    fullscreen = false
 
             currentMediaContainerIndex = viewportCurrentMediaContainerIndex
             mediaSelectionModel.soloSelection()
 
-            // TODO: use the deault mode preference
             const type = viewedMediaSetProperties.values.typeRole
             if (type === "Playlist") {
                 currentPlayhead.compareMode = playlist_default_compare[0] || "A/B"
@@ -343,7 +363,115 @@ ApplicationWindow {
             path: "/core/playhead/playlist_default_compare"
         }
         property alias playlist_default_compare: __playlist_default_compare.value
+    }
 
+
+
+    // Implement the selectUp/selectDown hotkeys up here to to allow them
+    // to work globally without triggereing double events.
+
+    signal frameSelectedMedia()
+
+    XsHotkey {
+        sequence: "Shift+Up"
+        name: "Extend/shrink media selection upwards"
+        description: "Extends media selection from the top upwards, or shrinks it from the bottom upwards depending on the direction of the selection."
+        context: "any"
+        onActivated: (context)=> {
+            currentMediaContainerIndex = viewportCurrentMediaContainerIndex
+            selectUp()
+            frameSelectedMedia()
+        }
+        componentName: "Media List"
+    }
+
+    XsHotkey {
+        sequence: "Shift+Down"
+        name: "Extend/shrink media selection downwards"
+        description: "Extends media selection from the bottom downwards, or shrinks it from the top downwards depending on the direction of the selection."
+        context: "any"
+        onActivated: (context)=> {
+            currentMediaContainerIndex = viewportCurrentMediaContainerIndex
+            selectDown()
+            frameSelectedMedia()
+        }
+        componentName: "Media List"
+    }
+
+    function selectUp() {
+
+        let num_selected = mediaSelectionModel.selectedIndexes.length
+        if (!num_selected) return;
+
+        let min_row = 1000000
+        let max_row = -1000000
+        for (let i = 0; i < mediaSelectionModel.selectedIndexes.length; i++) {
+            let row = mediaSelectionModel.selectedIndexes[i].row
+            min_row = Math.min(row, min_row)
+            max_row = Math.max(row, max_row)
+        }
+
+        let first_selected_row = mediaSelectionModel.selectedIndexes[0].row
+        let last_selected_row = mediaSelectionModel.selectedIndexes[num_selected-1].row
+
+        let parent = mediaSelectionModel.selectedIndexes[0].parent;
+        let selection = []
+
+        if (last_selected_row <= first_selected_row) {
+            if (min_row <= 0)
+                return;
+            // extend up
+            for (let i = max_row; i >= min_row-1; --i) {
+                selection.push(mediaListModelData.rowToSourceIndex(i))
+            }
+        } else {
+            // shrink up
+            for (let i = min_row; i <=  max_row-1; ++i) {
+                selection.push(mediaListModelData.rowToSourceIndex(i))
+            }
+        }            
+
+        mediaSelectionModel.select(
+            helpers.createItemSelection(selection),
+            ItemSelectionModel.ClearAndSelect)
+    }
+
+    function selectDown() {
+
+        let num_selected = mediaSelectionModel.selectedIndexes.length
+        if (!num_selected) return;
+
+        let min_row = 1000000
+        let max_row = -1000000
+        for (let i = 0; i < mediaSelectionModel.selectedIndexes.length; i++) {
+            let row = mediaSelectionModel.selectedIndexes[i].row
+            min_row = Math.min(row, min_row)
+            max_row = Math.max(row, max_row)
+        }
+
+        let first_selected_row = mediaSelectionModel.selectedIndexes[0].row
+        let last_selected_row = mediaSelectionModel.selectedIndexes[num_selected-1].row
+
+        let parent = mediaSelectionModel.selectedIndexes[0].parent;
+        let selection = []
+
+        if (last_selected_row >= first_selected_row) {
+            if (max_row >= parent.model.rowCount(parent)-1)
+                return
+            // extend down
+            for (let i = min_row; i <= max_row+1; ++i) {
+                selection.push(mediaListModelData.rowToSourceIndex(i))
+            }
+        } else {
+            // shrink down
+            for (let i = max_row; i >= min_row+1; --i) {
+                selection.push(mediaListModelData.rowToSourceIndex(i))
+            }
+        }            
+
+        mediaSelectionModel.select(
+            helpers.createItemSelection(selection),
+            ItemSelectionModel.ClearAndSelect)
     }
 
     property alias presentation_mode_hotkey: presentation_mode_hotkey
@@ -427,7 +555,7 @@ ApplicationWindow {
 
     // pause playback on minimise
     onVisibilityChanged: (visibility)=> {
-        if(visibility == 3) {
+        if (visibility === Window.Minimized || visibility === Window.Hidden) {
             if (stopPlaybackOnMinimise.value) {
                 sessionData.current_playhead.playing = false
             }
@@ -436,7 +564,17 @@ ApplicationWindow {
             // happen while xstudio continues to play in the background
             Future.promise(helpers.inhibitScreenSaverFuture(false)).then(function(result){})
         } else if (sessionData.current_playhead.playing) {
-            Future.promise(helpers.inhibitScreenSaverFuture()).then(function(result){})
+                Future.promise(helpers.inhibitScreenSaverFuture()).then(function(result){})
+        }
+
+        // track the fullscreen state if we present in fullscreen
+        // but currently are not in presentation mode so that we
+        // know what state to return to after leaving presentation
+        if (present_fullscreen && layoutName !== "Present" &&
+            (visibility === Window.FullScreen ||
+             visibility === Window.Windowed ||
+             visibility === Window.Maximized)) {
+            current_fullscreen = (visibility === Window.FullScreen)
         }
     }
 
@@ -498,7 +636,9 @@ ApplicationWindow {
             //height: XsStyleSheet.menuHeight*menuBarLayout.opacity
             Layout.preferredHeight: XsStyleSheet.menuHeight*menuBarLayout.opacity
             visible: opacity != 0.0
-            Behavior on opacity {NumberAnimation{ duration: 150 }}
+            // weta: disable opacity animation since it causes the full-screen
+            // presentation transition to feel janky
+            //Behavior on opacity {NumberAnimation{ duration: 150 }}
 
             XsGradientRectangle{
                 anchors.fill: parent

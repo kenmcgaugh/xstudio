@@ -16,6 +16,9 @@
 #include <GL/gl.h>
 #endif
 
+#include <cmath>
+#include <iomanip>
+
 using namespace xstudio;
 using namespace xstudio::ui::viewport;
 
@@ -130,10 +133,17 @@ PixelProbeHUD::PixelProbeHUD(caf::actor_config &cfg, const utility::JsonStore &i
         "Toggles whether raw pixel values are shown (after conversion to nermalized RGB).");
 
     show_linear_pixel_values_ =
-        add_boolean_attribute("Linear Pixel Channel Values", "Lin Pix Vals", false);
+        add_boolean_attribute("Linear Pixel Channel Values", "Lin Pix Vals", true);
     add_hud_settings_attribute(show_linear_pixel_values_);
     show_linear_pixel_values_->set_tool_tip(
         "Toggles whether pixel values are shown after conversion to linear colour space (where "
+        "available).");
+
+    show_exposure_value_ =
+        add_boolean_attribute("Exposure Value", "Exp Val", true);
+    add_hud_settings_attribute(show_exposure_value_);
+    show_exposure_value_->set_tool_tip(
+        "Toggles whether luminance EV (exposure value) is shown (where "
         "available).");
 
     show_final_screen_rgb_pixel_values_ =
@@ -155,6 +165,8 @@ PixelProbeHUD::PixelProbeHUD(caf::actor_config &cfg, const utility::JsonStore &i
     show_raw_pixel_values_->set_preference_path("/plugin/pixel_probe/show_raw_pixel_values");
     show_linear_pixel_values_->set_preference_path(
         "/plugin/pixel_probe/show_linear_pixel_values");
+    show_exposure_value_->set_preference_path(
+        "/plugin/pixel_probe/show_exposure_value");
     show_final_screen_rgb_pixel_values_->set_preference_path(
         "/plugin/pixel_probe/show_final_screen_rgb_pixel_values");
     value_precision_->set_preference_path("/plugin/pixel_probe/decimals");
@@ -282,78 +294,86 @@ void PixelProbeHUD::make_pixel_info_onscreen_text(const media_reader::PixelInfo 
     static auto pixel_info_to_display_text =
         [](const std::string &name,
            const media_reader::PixelInfo::PixelChannelsData &info,
-           const int precision,
-           std::stringstream &ss) {
+           std::stringstream &ss,
+           bool is_code_values=false) {
+            if (ss.str().size())
+                ss << "\n";
             if (info.empty()) {
                 ss << name << " (): N/A";
                 return;
             }
             ss << name << " (";
-            bool is_code_value = false;
             for (size_t i = 0; i < info.size(); ++i) {
                 ss << info[i].channel_name;
-                if (info[i].channel_value == media_reader::PixelInfo::NullPixelValue)
-                    is_code_value = true;
                 if (i != (info.size() - 1))
                     ss << ",";
             }
             ss << "): ";
-            if (is_code_value) {
-                char buf[128];
+            if (is_code_values) {
                 for (size_t i = 0; i < info.size(); ++i) {
-                    sprintf(buf, "%d", info[i].code_value);
-                    int l = strlen(buf);
-                    while (l < 4) {
-                        ss << " ";
-                        l++;
-                    }
-                    ss << buf;
+                    ss << std::setw(3) << info[i].code_value;
                     if (i != (info.size() - 1))
-                        ss << ",";
+                        ss << ", ";
                 }
             } else {
-                char prc[128];
-                sprintf(prc, "%%.%df", precision);
-                char buf[128];
                 for (size_t i = 0; i < info.size(); ++i) {
-                    sprintf(buf, prc, info[i].channel_value);
-                    ss << buf;
+                    ss << info[i].channel_value;
                     if (i != (info.size() - 1))
                         ss << ", ";
                 }
             }
         };
 
+    static auto pixel_info_to_exposure_text =
+        [](const media_reader::PixelInfo::PixelChannelsData &info,
+           std::stringstream &ss) {
+            if (ss.str().size())
+                ss << "\n";
+            ss << "Exposure: ";
+            if (info.size() != 3) {
+                ss << "N/A";
+                return;
+            }
+
+            // assume that the data is in RGB order
+            auto e = (0.2126f*info[0].channel_value +
+                      0.7152f*info[1].channel_value +
+                      0.0722f*info[2].channel_value);
+            e = std::log2(e/0.18f);
+            ss << e;
+        };
+
     std::stringstream ss;
+    ss << std::fixed << std::setprecision(value_precision_->value());
+
     if (show_code_values_->value()) {
         pixel_info_to_display_text(
-            "Code Values", pixel_info.code_values_info(), value_precision_->value(), ss);
+            "Code Values",
+            pixel_info.code_values_info(),
+            ss,
+            true);
     }
     if (show_raw_pixel_values_->value()) {
-        if (ss.str().size())
-            ss << "\n";
         pixel_info_to_display_text(
             pixel_info.raw_colourspace_name(),
             pixel_info.raw_channels_info(),
-            value_precision_->value(),
             ss);
     }
     if (show_linear_pixel_values_->value()) {
-        if (ss.str().size())
-            ss << "\n";
         pixel_info_to_display_text(
             pixel_info.linear_colourspace_name(),
             pixel_info.linear_channels_info(),
-            value_precision_->value(),
+            ss);
+    }
+    if (show_exposure_value_->value()) {
+        pixel_info_to_exposure_text(
+            pixel_info.linear_channels_info(),
             ss);
     }
     if (show_final_screen_rgb_pixel_values_->value()) {
-        if (ss.str().size())
-            ss << "\n";
         pixel_info_to_display_text(
             pixel_info.display_colourspace_name(),
             pixel_info.rgb_display_info(),
-            value_precision_->value(),
             ss);
     }
     pixel_info_text_->set_value(ss.str());

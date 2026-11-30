@@ -15,6 +15,7 @@ Window {
     visible: true
     color: "#00000000"
     title: "xSTUDIO QuickView - "+fileName
+    flags: Qt.Window | Qt.Dialog | Qt.Tool | Qt.WindowStaysOnTopHint
     objectName: "xstudio_quickview_window"
     minimumWidth: 150
     minimumHeight: 100
