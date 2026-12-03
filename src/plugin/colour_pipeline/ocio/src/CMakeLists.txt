@@ -20,6 +20,10 @@ create_plugin_with_alias(colour_pipeline_ocio xstudio::colour_pipeline::ocio ${X
 
 add_resource(xstudio-config-v2.1.0_aces-v1.3_ocio-v2.1.ocio ${CMAKE_CURRENT_SOURCE_DIR}/../resources/ocio-configs ${PROJECT_NAME} ocio-configs)
 
+add_resource(js-default.ocio ${CMAKE_CURRENT_SOURCE_DIR}/../resources/ocio-configs ${PROJECT_NAME} ocio-configs)
+add_resource(identity.cdl ${CMAKE_CURRENT_SOURCE_DIR}/../resources/ocio-configs ${PROJECT_NAME} ocio-configs)
+add_resource(Arri_C3_A3Log_XYZD65_G1_20251016.cube ${CMAKE_CURRENT_SOURCE_DIR}/../resources/ocio-configs ${PROJECT_NAME} ocio-configs)
+
 add_resource("Display P3.icc" ${CMAKE_CURRENT_SOURCE_DIR}/../resources/icc-profiles ${PROJECT_NAME} icc-profiles)
 add_resource("sRGB2014.icc" ${CMAKE_CURRENT_SOURCE_DIR}/../resources/icc-profiles ${PROJECT_NAME} icc-profiles)
 
