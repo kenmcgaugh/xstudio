@@ -35,3 +35,5 @@ build_logs/
 CMakeUserPresets.json
 CMakeUserPresets.json.bak
 aqtinstall.log
+
+Arri_*.cube
