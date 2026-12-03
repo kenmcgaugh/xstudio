@@ -26,7 +26,7 @@ using namespace std::string_literals;
 namespace {
 
 const auto VersionRE =
-    std::regex(R"((([A-Z]{3})([0-9]{4})_(comp|precomp|color|anim|previs|postvis|dev|layout|prod|howto)_([A-Z]{3})_v([0-9]{4}))(_([a-zA-Z0-9]+)(_([a-zA-Z0-9]+))?)?)");
+    std::regex(R"((([A-Z]{3})([0-9]{4})_(comp|precomp|color|anim|previs|postvis|dev|layout|prod|howto)_([A-Z]{3})_v([0-9]{4}))(:?_([a-zA-Z0-9]+)(?:_([a-zA-Z0-9]+))?)?)");
 
 } // anonymous namespace
 
@@ -76,15 +76,22 @@ class JSMediaHook : public MediaHook {
         const auto &mr = media_source_refs[0];
         const auto path_fs = fs::path(uri_to_posix_path(mr.uri()));
         const auto stem_fs = path_fs.stem();
-        auto ext = path_fs.extension().string();
-        if (ext[0] == '.')
+        const auto ext_fs = path_fs.extension();
+
+        // only keep everything up to the first '.' (if any)
+        auto stem = stem_fs.string();
+        if (auto dotpos = stem.find('.'); dotpos != std::string::npos)
+            stem.erase(dotpos);
+        
+        // remove the leading '.'
+        auto ext = ext_fs.string();
+        if (ext.starts_with('.'))
             ext.erase(0, 1);
 
         auto results = std::vector<std::tuple<std::string, caf::uri, FrameList>>();
 
         // does this match the JS naming convention for submitted versions?
         auto match = std::smatch();
-        const auto stem = stem_fs.string();
         if (std::regex_match(stem, match, VersionRE)) {
 
             const auto base = match[1].str(); 
@@ -106,20 +113,18 @@ class JSMediaHook : public MediaHook {
             // reserver MOV for the h264 one and VFX for the vfx one.
             // TODO: modify session_actor to allow renaming of existing
             // sources from these results.
-            if (source_name == "MOV" and suffix == "vfx") {
-                source_name += "_vfx";
+            if (source_name == "MOV" and not suffix.empty()) {
+                source_name += "_" + suffix;
             }
 
             // add the existing source
             results.emplace_back(source_name, source_uri, source_fl);
 
             auto base_path_fs = path_fs.parent_path();
-            if (ext == "exr")
-                base_path_fs = base_path_fs.parent_path();
-            base_path_fs /= base;
-            const auto base_path = base_path_fs.string();
+            if (ext != "exr")
+                base_path_fs /= base;
 
-            if (source_name != "MOV") {
+            if (source_name != "MOV_h264") {
                 auto test_path_fs = base_path_fs;
                 test_path_fs += "_h264.mov";
                 if (fs::exists(test_path_fs) and fs::is_regular_file(test_path_fs)) {
