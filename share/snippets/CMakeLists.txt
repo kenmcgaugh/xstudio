@@ -27,6 +27,8 @@ add_snip(Demo/clear_sequence_colour.py)
 add_snip(Demo/flag_clip_step.py)
 add_snip(DNeg/export_flagged_clip_shots.py)
 
+add_snip(track/uniquify_clip_media.py)
+
 add_custom_target(
 	snippets-copy ALL DEPENDS
   ${snippets}
