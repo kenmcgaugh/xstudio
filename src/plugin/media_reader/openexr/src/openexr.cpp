@@ -330,12 +330,23 @@ ImageBufPtr OpenEXRMediaReader::image(const media::AVFrameID &mptr) {
     buf->set_has_alpha(exr_channels_to_load.size() > 3);
 
     buf->set_shader(openexr_shader);
-    buf->set_image_dimensions(
-        Imath::V2i(
-            display_window.max.x - display_window.min.x + 1,
-            display_window.max.y - display_window.min.y + 1),
-        Imath::Box2i(
-            data_window.min, Imath::V2i(data_window.max.x + 1, data_window.max.y + 1)));
+
+    // JS: modify display window to crop out the 5% padding
+    if (data_window.min.x == 0 and data_window.min.y == 0 and
+        data_window.max.x == 4311 and data_window.max.y == 2271) {
+        auto js_data_window = Imath::Box2i{{-108, -56}, {44203, 2215}};
+        auto js_display_window = Imath::Box2i{{0, 0}, {4311, 2271}};
+        buf->set_image_dimensions(
+            {4096, 2160},
+            {{-108, -56}, {4204, 2216}});
+    } else {
+        buf->set_image_dimensions(
+            Imath::V2i(
+                display_window.max.x - display_window.min.x + 1,
+                display_window.max.y - display_window.min.y + 1),
+            Imath::Box2i(
+                data_window.min, Imath::V2i(data_window.max.x + 1, data_window.max.y + 1)));
+    }
 
     buf->params()["path"]          = to_string(mptr.uri());
     buf->params()["channel_names"] = exr_channels_to_load;
