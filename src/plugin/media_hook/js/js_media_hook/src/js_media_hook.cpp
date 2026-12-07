@@ -118,7 +118,7 @@ class JSMediaHook : public MediaHook {
             }
 
             // add the existing source
-            results.emplace_back(source_name, source_uri, source_fl);
+            //results.emplace_back(source_name, source_uri, source_fl);
 
             auto base_path_fs = path_fs.parent_path();
             if (ext != "exr")
