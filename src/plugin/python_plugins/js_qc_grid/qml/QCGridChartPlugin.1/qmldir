@@ -1,0 +1,3 @@
+module QCGridChartPlugin
+
+QCGridChart 1.0 QCGridChart.qml

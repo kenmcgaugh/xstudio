@@ -1,10 +1,16 @@
 add_python_plugin(viewport_flag_indicator)
 add_python_plugin(picture_in_picture)
 add_python_plugin(on_screen_version_name)
-add_python_plugin(viewport_field_chart)
+#add_python_plugin(viewport_field_chart)
 add_python_plugin(annotations_exporter)
-add_python_plugin(basic_viewport_mask)
+#add_python_plugin(basic_viewport_mask)
 add_python_plugin(layout_io)
 add_python_plugin(utility)
 add_python_plugin(on_screen_notes)
 add_python_plugin(scene_cut_detector)
+
+# JS viewport mask (replaces basic_viewport_mask above)
+add_python_plugin(js_viewport_mask)
+
+# JS QC grid (replaces viewport_field_chart above)
+add_python_plugin(js_qc_grid)
