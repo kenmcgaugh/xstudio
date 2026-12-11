@@ -334,7 +334,7 @@ int execute_xstudio_ui(
 #endif
     app.setOrganizationName("DNEG");
     app.setOrganizationDomain("dneg.com");
-    app.setApplicationVersion(PROJECT_VERSION);
+    app.setApplicationVersion(XSTUDIO_GLOBAL_VERSION);
     app.setApplicationName("xStudio");
     app.setWindowIcon(QIcon(":images/xstudio_logo_256_v1.svg"));
 

@@ -21,6 +21,12 @@ macro(default_compile_options name)
 		PUBLIC cxx_std_20
 	)
 
+	if(STUDIO_PLUGINS)
+		set(_version "${XSTUDIO_GLOBAL_VERSION}-${STUDIO_PLUGINS}.${STUDIO_PLUGINS_VERSION}")
+	else()
+		set(_version "${XSTUDIO_GLOBAL_VERSION}")
+	endif()
+
 	target_compile_definitions(${name}
 		PUBLIC $<$<BOOL:${BUILD_TESTING}>:test_private=public>
 		PUBLIC $<$<NOT:$<BOOL:${BUILD_TESTING}>>:test_private=private>
@@ -30,7 +36,7 @@ macro(default_compile_options name)
 		$<$<PLATFORM_ID:Darwin>:__OPENGL_4_1__> # MacOS only supports up to GL4.1
 		$<$<PLATFORM_ID:Linux>:__linux__> # Define __linux__ for Linux
 		$<$<PLATFORM_ID:Windows>:_WIN32> # Define _WIN32 for Windows
-		PRIVATE XSTUDIO_GLOBAL_VERSION=\"${XSTUDIO_GLOBAL_VERSION}\"
+		PRIVATE XSTUDIO_GLOBAL_VERSION=\"${_version}\"
 		PRIVATE XSTUDIO_GLOBAL_NAME=\"${XSTUDIO_GLOBAL_NAME}\"
 		PUBLIC PROJECT_VERSION=\"${PROJECT_VERSION}\"
 		PUBLIC BINARY_DIR=\"${CMAKE_BINARY_DIR}/bin\"
