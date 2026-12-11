@@ -27,7 +27,7 @@ def uniquify_clip_media(timeline=loopback_connection.api.session.viewed_containe
 
                 # adjust the media's timing info to trim it
                 # to the clip's range
-                new_start = clip.trimmed_range.frame_start().frames()
+                new_start = clip.trimmed_range.frame_start().frames() - mr.timecode().total_frames()
                 new_duration = clip.trimmed_range.frame_duration().frames()
                 new_mr = new_media.media_source().media_reference
                 new_mr.set_offset(new_start)
