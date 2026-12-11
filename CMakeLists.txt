@@ -57,6 +57,13 @@ endif()
 
 set(STUDIO_PLUGINS "" CACHE STRING "Enable compilation of SITE plugins")
 
+# Set the studio plugin version string to an integer between 0-99.
+# For example if the STUDIO_PLUGINS is set to "foo" and STUDIO_PLUGINS_VERSION
+# is set to "", then the app will report the version as "1.4.0-foo.1".
+# Under macOS the CFBundleVersion will similarly be set to 1.4.001 such
+# that it increments predictably.
+set(STUDIO_PLUGINS_VERSION 1 CACHE STRING "Studio plugin version string")
+
 if (("${CMAKE_GENERATOR}" MATCHES "Makefiles" OR ("${CMAKE_GENERATOR}" MATCHES "Ninja" AND NOT WIN32)) AND NOT __CHECKED_CXX_FLAGS)
   set(__CHECKED_CXX_FLAGS TRUE CACHE INTERNAL "Whether we checked the CXX flags already")
 	set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${COMMON_GCC}" CACHE STRING "" FORCE)

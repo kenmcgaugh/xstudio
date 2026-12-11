@@ -174,6 +174,17 @@ elseif(APPLE)
 	add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/xSTUDIO.app/Contents/Resources")
 
+	if(STUDIO_PLUGINS)
+		if(STUDIO_PLUGINS_VERSION LESS 10)
+			set(_padded_ver "0${STUDIO_PLUGINS_VERSION}")
+		else()
+			set(_padded_ver "${STUDIO_PLUGINS_VERSION}")
+		endif()
+		set(BUNDLE_VERSION "${PROJECT_VERSION}${_padded_ver}")
+	else()
+		set(BUNDLE_VERSION "${PROJECT_VERSION}")
+	endif()          
+
 	configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Info.plist" "${CMAKE_CURRENT_BINARY_DIR}/Info.plist")
 	add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy
